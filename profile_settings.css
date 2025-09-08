@@ -1,0 +1,213 @@
+
+:root {
+    --primary-color: #0a4d68;
+    --secondary-color: #088395;
+    --light-color: #f8f9fa;
+    --light-grey: #e9ecef;
+    --dark-color: #343a40;
+    --border-radius: 8px;
+    --box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+}
+
+/* --- 2. Profile Page (`profile.php`) --- */
+/* --- Dashboard --- */
+.dashboard-container {
+    display: flex;
+}
+
+.sidebar {
+    width: 250px;
+    background: var(--primary-color);
+    color: #fff;
+    min-height: 100vh;
+    padding: 2rem 1rem;
+}
+
+.sidebar h2 {
+    text-align: center;
+    margin-bottom: 2rem;
+}
+
+.sidebar-nav a {
+    display: block;
+    color: #fff;
+    text-decoration: none;
+    padding: 1rem;
+    border-radius: var(--border-radius);
+    margin-bottom: 0.5rem;
+    transition: background 0.3s;
+}
+
+.sidebar-nav a:hover, .sidebar-nav a.active {
+    background: var(--secondary-color);
+}
+
+.main-content {
+    flex: 1;
+    padding: 2rem;
+    background: var(--light-color);
+}
+
+.dashboard-header {
+    margin-bottom: 2rem;
+}
+
+.stat-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+.stat-card {
+    background: #fff;
+    padding: 1.5rem;
+    border-radius: var(--border-radius);
+    box-shadow: var(--box-shadow);
+}
+/* More dashboard styles */
+
+/* --- Animations --- */
+@keyframes fadeInDown {
+    from {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+/* The main container for all profile content */
+.profile-card {
+    background: #fff;
+    border-radius: var(--border-radius);
+    box-shadow: var(--box-shadow);
+    overflow: hidden;
+    /* Ensures child elements respect the border radius */
+}
+
+/* Header section with avatar, name, and actions */
+.profile-header {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    background: var(--light-color);
+    padding: 2rem;
+    border-bottom: 1px solid var(--light-grey);
+}
+
+.profile-avatar img {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    border: 4px solid #fff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    object-fit: cover;
+}
+
+.profile-info h1 {
+    font-size: 1.8rem;
+    margin: 0;
+    color: var(--primary-color);
+}
+
+.profile-info p {
+    font-size: 1.1rem;
+    color: #666;
+    margin: 0.25rem 0 0.5rem;
+}
+
+.profile-actions {
+    margin-left: auto;
+    /* Pushes the buttons to the right */
+}
+
+/* Main body of the profile page */
+.profile-content {
+    padding: 2rem;
+}
+
+.profile-section {
+    margin-bottom: 2.5rem;
+}
+
+.profile-section:last-child {
+    margin-bottom: 0;
+}
+
+.profile-section h2 {
+    font-size: 1.25rem;
+    color: var(--dark-color);
+    border-bottom: 2px solid var(--light-grey);
+    padding-bottom: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+/* Styling for the list of interests */
+.interests-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.interest-tag {
+    background: var(--light-grey);
+    color: var(--dark-color);
+    padding: 0.5rem 1rem;
+    border-radius: 50px;
+    font-size: 0.9rem;
+}
+
+
+.settings-form h2 {
+    margin-bottom: 2rem;
+    color: var(--primary-color);
+}
+
+/* Additional spacing for form groups on the settings page */
+.settings-form .input-group {
+    margin-bottom: 1.75rem;
+}
+
+.settings-form .input-group label {
+    font-weight: 600;
+}
+
+.settings-form .input-group textarea {
+    min-height: 120px;
+    resize: vertical;
+}
+
+.settings-form .btn {
+    margin-top: 1rem;
+}
+
+/* --- 4. Responsive Design --- */
+@media (max-width: 768px) {
+    .profile-header {
+        flex-direction: column;
+        text-align: center;
+        gap: 1rem;
+    }
+
+    .profile-actions {
+        margin-left: 0;
+        margin-top: 1rem;
+    }
+
+    .profile-avatar img {
+        width: 100px;
+        height: 100px;
+    }
+}
