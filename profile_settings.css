@@ -1,213 +1,210 @@
-
+/* --- Global Styles & Variables --- */
 :root {
-    --primary-color: #0a4d68;
-    --secondary-color: #088395;
-    --light-color: #f8f9fa;
-    --light-grey: #e9ecef;
-    --dark-color: #343a40;
-    --border-radius: 8px;
-    --box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+    --primary-color: #3B82F6;
+    /* A modern blue */
+    --primary-hover: #2563EB;
+    --background-color: #F3F4F6;
+    /* Light gray */
+    --sidebar-bg: #111827;
+    /* Dark gray for sidebar */
+    --sidebar-text: #D1D5DB;
+    --sidebar-active: #ffffff;
+    --card-bg: #FFFFFF;
+    --text-color: #1F2937;
+    --border-color: #E5E7EB;
+    --input-bg: #F9FAFB;
+    --font-family: 'Inter', sans-serif;
+    /* A clean, modern sans-serif font */
 }
 
-/* --- 2. Profile Page (`profile.php`) --- */
-/* --- Dashboard --- */
+/* --- Font Import (add to the top of your CSS) --- */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+/* --- Base & Body --- */
+body {
+    margin: 0;
+    font-family: var(--font-family);
+    background-color: var(--background-color);
+    color: var(--text-color);
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+}
+
 .dashboard-container {
     display: flex;
+    width: 100%;
+    height: 100%;
 }
 
+/* --- Sidebar --- */
 .sidebar {
-    width: 250px;
-    background: var(--primary-color);
-    color: #fff;
-    min-height: 100vh;
-    padding: 2rem 1rem;
+    width: 260px;
+    background-color: var(--sidebar-bg);
+    color: var(--sidebar-text);
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
 }
 
-.sidebar h2 {
+.sidebar-logo {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: #FFF;
     text-align: center;
     margin-bottom: 2rem;
 }
 
+.sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
 .sidebar-nav a {
-    display: block;
-    color: #fff;
+    color: var(--sidebar-text);
     text-decoration: none;
-    padding: 1rem;
-    border-radius: var(--border-radius);
-    margin-bottom: 0.5rem;
-    transition: background 0.3s;
+    padding: 0.8rem 1rem;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 500;
+    transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-.sidebar-nav a:hover, .sidebar-nav a.active {
-    background: var(--secondary-color);
+.sidebar-nav a:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+    color: #FFF;
 }
 
+.sidebar-nav a.active {
+    background-color: var(--primary-color);
+    color: var(--sidebar-active);
+    font-weight: 600;
+}
+
+/* --- Main Content Area --- */
 .main-content {
-    flex: 1;
-    padding: 2rem;
-    background: var(--light-color);
+    flex-grow: 1;
+    padding: 2.5rem;
+    overflow-y: auto;
+    /* Allows content to scroll */
 }
 
 .dashboard-header {
     margin-bottom: 2rem;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 1rem;
 }
 
-.stat-cards {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-    gap: 1.5rem;
-    margin-bottom: 2rem;
-}
-.stat-card {
-    background: #fff;
-    padding: 1.5rem;
-    border-radius: var(--border-radius);
-    box-shadow: var(--box-shadow);
-}
-/* More dashboard styles */
-
-/* --- Animations --- */
-@keyframes fadeInDown {
-    from {
-        opacity: 0;
-        transform: translateY(-20px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-@keyframes fadeInUp {
-    from {
-        opacity: 0;
-        transform: translateY(20px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-/* The main container for all profile content */
-.profile-card {
-    background: #fff;
-    border-radius: var(--border-radius);
-    box-shadow: var(--box-shadow);
-    overflow: hidden;
-    /* Ensures child elements respect the border radius */
-}
-
-/* Header section with avatar, name, and actions */
-.profile-header {
-    display: flex;
-    align-items: center;
-    gap: 1.5rem;
-    background: var(--light-color);
-    padding: 2rem;
-    border-bottom: 1px solid var(--light-grey);
-}
-
-.profile-avatar img {
-    width: 120px;
-    height: 120px;
-    border-radius: 50%;
-    border: 4px solid #fff;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-    object-fit: cover;
-}
-
-.profile-info h1 {
-    font-size: 1.8rem;
+.dashboard-header h1 {
+    font-size: 2.25rem;
+    font-weight: 700;
     margin: 0;
-    color: var(--primary-color);
 }
 
-.profile-info p {
+.dashboard-header p {
     font-size: 1.1rem;
-    color: #666;
-    margin: 0.25rem 0 0.5rem;
+    color: #6B7280;
+    margin-top: 0.25rem;
 }
 
-.profile-actions {
-    margin-left: auto;
-    /* Pushes the buttons to the right */
+/* --- Form Styles --- */
+.form-container {
+    background-color: var(--card-bg);
+    border-radius: 12px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+    padding: 2.5rem;
+    max-width: 800px;
+    /* Constrains the form width */
 }
 
-/* Main body of the profile page */
-.profile-content {
-    padding: 2rem;
+.input-group {
+    margin-bottom: 1.5rem;
 }
 
-.profile-section {
-    margin-bottom: 2.5rem;
-}
-
-.profile-section:last-child {
-    margin-bottom: 0;
-}
-
-.profile-section h2 {
-    font-size: 1.25rem;
-    color: var(--dark-color);
-    border-bottom: 2px solid var(--light-grey);
-    padding-bottom: 0.5rem;
-    margin-bottom: 1rem;
-}
-
-/* Styling for the list of interests */
-.interests-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem;
-}
-
-.interest-tag {
-    background: var(--light-grey);
-    color: var(--dark-color);
-    padding: 0.5rem 1rem;
-    border-radius: 50px;
-    font-size: 0.9rem;
-}
-
-
-.settings-form h2 {
-    margin-bottom: 2rem;
-    color: var(--primary-color);
-}
-
-/* Additional spacing for form groups on the settings page */
-.settings-form .input-group {
-    margin-bottom: 1.75rem;
-}
-
-.settings-form .input-group label {
+.input-group label {
+    display: block;
+    font-size: 1rem;
     font-weight: 600;
+    margin-bottom: 0.5rem;
 }
 
-.settings-form .input-group textarea {
-    min-height: 120px;
+.input-group input,
+.input-group textarea {
+    width: 100%;
+    padding: 0.8rem 1rem;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background-color: var(--input-bg);
+    font-size: 1rem;
+    font-family: var(--font-family);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.input-group input:focus,
+.input-group textarea:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
+    /* Blue focus ring */
+}
+
+textarea {
     resize: vertical;
+    /* Allow users to resize vertically */
 }
 
-.settings-form .btn {
-    margin-top: 1rem;
+/* --- Button --- */
+.btn.btn-primary {
+    background-color: var(--primary-color);
+    color: #FFF;
+    border: none;
+    padding: 0.9rem 2rem;
+    font-size: 1rem;
+    font-weight: 600;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.1s ease;
 }
 
-/* --- 4. Responsive Design --- */
+.btn.btn-primary:hover {
+    background-color: var(--primary-hover);
+    transform: translateY(-1px);
+}
+
+/* --- Responsive Design --- */
 @media (max-width: 768px) {
-    .profile-header {
+    body {
         flex-direction: column;
-        text-align: center;
-        gap: 1rem;
+        height: auto;
+        overflow: auto;
     }
 
-    .profile-actions {
-        margin-left: 0;
-        margin-top: 1rem;
+    .sidebar {
+        width: 100%;
+        height: auto;
+        flex-direction: row;
+        align-items: center;
+        padding: 1rem;
     }
 
-    .profile-avatar img {
-        width: 100px;
-        height: 100px;
+    .sidebar-logo {
+        margin-bottom: 0;
+    }
+
+    .sidebar-nav {
+        flex-direction: row;
+        overflow-x: auto;
+        flex-grow: 1;
+        margin-left: 1rem;
+    }
+
+    .main-content {
+        padding: 1.5rem;
+    }
+
+    .form-container {
+        padding: 1.5rem;
     }
 }
