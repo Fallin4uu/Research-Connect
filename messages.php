@@ -1,309 +1,118 @@
 <?php
-session_start();
-if (!isset($_SESSION['user_id'])) {
-    header("Location: login.html");
-    exit();
+require 'includes/app.php';
+require_login();
+$me = user_id();
+
+$folders = ['inbox' => 'Inbox', 'sent' => 'Sent', 'trash' => 'Trash', 'compose' => 'Compose'];
+$folder = isset($folders[get('folder')]) ? get('folder') : 'inbox';
+$link = fn(array $change) => 'messages.php?' . http_build_query($change + ['folder' => $folder, 'q' => get('q')]);
+$draft = ['to' => get('to'), 'subject' => get('subject'), 'body' => ''];
+$error = '';
+
+if (form_sent('messages.php')) {
+    if (post('action') === 'send') {
+        $draft = ['to' => post('to'), 'subject' => post('subject'), 'body' => post('body')];
+        $recipient = query('SELECT id FROM users WHERE username = ?', [$draft['to']])[0]['id'] ?? 0;
+        if (!$recipient || $recipient == $me) {
+            $error = 'There is nobody else with that username.';
+        } elseif ($draft['subject'] === '' || mb_strlen($draft['subject']) > 255 || $draft['body'] === '' || strlen($draft['body']) > 60000) {
+            $error = 'Please write a subject and a message.';
+        } else {
+            query('INSERT INTO messages (sender_id, recipient_id, subject, body) VALUES (?, ?, ?, ?)', [$me, $recipient, $draft['subject'], $draft['body']]);
+            flash('Your message was sent.');
+            redirect('messages.php?folder=sent');
+        }
+    } else {
+        // Move to trash or restore. Each person has their own flag, so one never changes the other's folders.
+        $status = post('action') === 'restore' ? 'active' : 'trashed';
+        query('UPDATE messages SET status = ? WHERE id = ? AND recipient_id = ?', [$status, (int) post('id'), $me]);
+        query('UPDATE messages SET sender_status = ? WHERE id = ? AND sender_id = ?', [$status, (int) post('id'), $me]);
+        flash($status === 'active' ? 'The message was restored.' : 'The message was moved to the trash.');
+        redirect($link([]));
+    }
 }
-$user_id = $_SESSION['user_id'];
+
+$messages = [];
+if ($folder !== 'compose') {
+    $where = [
+        'inbox' => "m.recipient_id = ? AND m.status = 'active'",
+        'sent' => "m.sender_id = ? AND m.sender_status = 'active'",
+        'trash' => "((m.recipient_id = ? AND m.status = 'trashed') OR (m.sender_id = ? AND m.sender_status = 'trashed'))",
+    ][$folder];
+    $params = $folder === 'trash' ? [$me, $me] : [$me];
+    if (get('q') !== '') {
+        $where .= ' AND (m.subject LIKE ? OR m.body LIKE ? OR s.full_name LIKE ? OR r.full_name LIKE ?)';
+        array_push($params, ...array_fill(0, 4, '%' . get('q') . '%'));
+    }
+    $messages = query(
+        "SELECT m.*, COALESCE(s.full_name, s.username) AS sender_name, s.username AS sender_username, s.profile_picture_url AS sender_avatar, COALESCE(r.full_name, r.username) AS recipient_name
+         FROM messages m JOIN users s ON s.id = m.sender_id JOIN users r ON r.id = m.recipient_id WHERE $where ORDER BY m.id DESC LIMIT 200",
+        $params
+    );
+}
+$open = null;
+foreach ($messages as $i => $message) {
+    if ((int) $message['id'] === (int) get('id')) {
+        $open = $message;
+        if ((int) $message['recipient_id'] === $me && !$message['is_read']) {
+            query('UPDATE messages SET is_read = 1 WHERE id = ?', [$message['id']]);
+            $messages[$i]['is_read'] = 1;
+        }
+    }
+}
+dashboard_start('Messaging');
 ?>
-<!DOCTYPE html>
-<html lang="en">
+<div class="message-filters">
+    <?php foreach ($folders as $name => $label): ?>
+        <a class="filter-btn<?= $name === $folder ? ' active' : '' ?>" href="messages.php?folder=<?= $name ?>"><?= $label ?></a>
+    <?php endforeach; ?>
+</div>
+<?php if ($error): ?><p class="notice notice-error" role="alert"><?= h($error) ?></p><?php endif; ?>
 
-<head>
-    <meta charset="UTF-8">
-    <title>Messages</title>
-    <link rel="stylesheet" href="style.css">
-    <style>
-        .messaging-container {
-            display: flex;
-            height: calc(100vh - 120px);
-            background: #fff;
-            border-radius: var(--border-radius);
-            box-shadow: var(--box-shadow);
-            overflow: hidden;
-        }
-
-        .message-list-pane {
-            width: 35%;
-            border-right: 1px solid #e0e0e0;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .message-list-header {
-            padding: 1rem;
-            border-bottom: 1px solid #e0e0e0;
-        }
-
-        .message-filters {
-            display: flex;
-            justify-content: space-around;
-            padding: 0.5rem 0;
-        }
-
-        .filter-btn {
-            background: none;
-            border: 1px solid transparent;
-            padding: 0.5rem 1rem;
-            cursor: pointer;
-            border-radius: 20px;
-            font-weight: 500;
-        }
-
-        .filter-btn.active {
-            background-color: #eef7ff;
-            color: var(--primary-color);
-            border-color: var(--accent-color);
-        }
-
-        .search-bar {
-            width: 100%;
-            padding: 0.75rem;
-            border: 1px solid #ddd;
-            border-radius: 20px;
-            margin-top: 0.5rem;
-        }
-
-        .message-list-items {
-            overflow-y: auto;
-            flex-grow: 1;
-        }
-
-        .message-item {
-            display: flex;
-            align-items: center;
-            padding: 1rem;
-            cursor: pointer;
-            border-bottom: 1px solid #eee;
-            transition: background 0.2s;
-        }
-
-        .message-item:hover {
-            background: #f9f9f9;
-        }
-
-        .message-item.active {
-            background: #eef7ff;
-        }
-
-        .message-item.unread .message-details h4,
-        .message-item.unread .message-details p {
-            font-weight: 700;
-            color: #333;
-        }
-
-        .sender-avatar {
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            margin-right: 1rem;
-        }
-
-        .message-details {
-            flex-grow: 1;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .message-details h4 {
-            margin-bottom: 0.25rem;
-        }
-
-        .message-details p {
-            font-size: 0.9rem;
-            color: #666;
-        }
-
-        .message-view-pane {
-            width: 65%;
-            padding: 2rem;
-            display: flex;
-            flex-direction: column;
-            position: relative;
-        }
-
-        .message-view-placeholder {
-            text-align: center;
-            margin: auto;
-            color: #888;
-        }
-
-        .message-header h2 {
-            margin-bottom: 0.5rem;
-        }
-
-        .message-header p {
-            color: #777;
-            margin-bottom: 1.5rem;
-            border-bottom: 1px solid #eee;
-            padding-bottom: 1rem;
-        }
-
-        .message-body {
-            flex-grow: 1;
-            overflow-y: auto;
-            line-height: 1.7;
-        }
-
-        .message-actions {
-            position: absolute;
-            top: 1.5rem;
-            right: 1.5rem;
-        }
-    </style>
-</head>
-
-<body>
-    <div class="dashboard-container">
-        <aside class="sidebar">
-            <h2 class="sidebar-logo">ResearchConnect</h2>
-            <nav class="sidebar-nav">
-                <a href="<?php echo $_SESSION['user_type']; ?>_dashboard.php">Dashboard</a>
-                <a href="messages.php" class="active">Messages</a>
-                <a href="profile.php">Profile</a>
-                <a href="settings.php">Settings</a>
-                <a href="api/logout.php">Logout</a>
-            </nav>
-        </aside>
-        <main class="main-content">
-            <header class="dashboard-header">
-                <h1>Messaging</h1>
-            </header>
-            <div class="messaging-container">
-                <div class="message-list-pane">
-                    <div class="message-list-header">
-                        <div class="message-filters">
-                            <button class="filter-btn active" data-folder="inbox">Inbox</button>
-                            <button class="filter-btn" data-folder="sent">Sent</button>
-                            <button class="filter-btn" data-folder="trash">Trash</button>
-                        </div>
-                        <input type="search" id="search-bar" class="search-bar" placeholder="Search messages...">
-                    </div>
-                    <div class="message-list-items" id="message-list-items"></div>
-                </div>
-                <div class="message-view-pane" id="message-view"></div>
-            </div>
-        </main>
+<?php if ($folder === 'compose'): ?>
+    <form method="post" action="messages.php?folder=compose" class="form-container">
+        <?= csrf_field() ?>
+        <div class="input-group"><label for="to">To (username)</label><input type="text" id="to" name="to" value="<?= h($draft['to']) ?>" required></div>
+        <div class="input-group"><label for="subject">Subject</label><input type="text" id="subject" name="subject" maxlength="255" value="<?= h($draft['subject']) ?>" required></div>
+        <div class="input-group"><label for="body">Message</label><textarea id="body" name="body" rows="8" required><?= h($draft['body']) ?></textarea></div>
+        <button name="action" value="send" class="btn btn-primary">Send</button>
+    </form>
+<?php else: ?>
+    <div class="messaging-container">
+        <div class="message-list-pane">
+            <form method="get" class="message-search">
+                <input type="hidden" name="folder" value="<?= $folder ?>">
+                <input type="search" name="q" class="search-bar" placeholder="Search messages..." aria-label="Search messages" value="<?= h(get('q')) ?>">
+            </form>
+            <?php if (!$messages): ?><p class="message-search">No messages in this folder.</p><?php endif; ?>
+            <?php foreach ($messages as $message): ?>
+                <a href="<?= h($link(['id' => $message['id']])) ?>" class="message-item<?= !$message['is_read'] && (int) $message['recipient_id'] === $me ? ' unread' : '' ?><?= $open && $open['id'] === $message['id'] ? ' active' : '' ?>">
+                    <img src="<?= h($message['sender_avatar']) ?>" alt="" class="sender-avatar">
+                    <span class="message-details">
+                        <strong><?= (int) $message['sender_id'] === $me ? 'To: ' . h($message['recipient_name']) : h($message['sender_name']) ?></strong>
+                        <span><?= h($message['subject']) ?></span>
+                    </span>
+                </a>
+            <?php endforeach; ?>
+        </div>
+        <div class="message-view-pane">
+            <?php if (!$open): ?>
+                <h3 class="message-view-placeholder">Select a message</h3>
+            <?php else: ?>
+                <h2><?= h($open['subject']) ?></h2>
+                <p class="message-meta"><strong>From:</strong> <?= h($open['sender_name']) ?><br><strong>To:</strong> <?= h($open['recipient_name']) ?><br>
+                    <strong>Date:</strong> <?= date('M j, Y g:i A', strtotime($open['sent_at'])) ?></p>
+                <div class="message-body"><?= nl2br(h($open['body'])) ?></div>
+                <form method="post" action="<?= h($link([])) ?>">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="id" value="<?= $open['id'] ?>">
+                    <?php if ((int) $open['sender_id'] !== $me): ?>
+                        <a class="btn btn-primary small-btn" href="messages.php?<?= h(http_build_query(['folder' => 'compose', 'to' => $open['sender_username'], 'subject' => str_starts_with($open['subject'], 'Re: ') ? $open['subject'] : mb_substr('Re: ' . $open['subject'], 0, 255)])) ?>">Reply</a>
+                    <?php endif; ?>
+                    <button name="action" value="<?= $folder === 'trash' ? 'restore' : 'trash' ?>" class="btn btn-secondary small-btn"><?= $folder === 'trash' ? 'Restore' : 'Trash' ?></button>
+                </form>
+            <?php endif; ?>
+        </div>
     </div>
-
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            const userId = <?php echo json_encode($user_id); ?>;
-            const listContainer = document.getElementById('message-list-items');
-            const viewContainer = document.getElementById('message-view');
-            const searchBar = document.getElementById('search-bar');
-            let currentFolder = 'inbox';
-            let allMessages = [];
-
-            function renderMessageList(messages) {
-                if (!messages || messages.length === 0) {
-                    listContainer.innerHTML = `<p style="padding: 1rem; text-align: center;">No messages in this folder.</p>`;
-                    return;
-                }
-                listContainer.innerHTML = messages.map(msg => {
-                    const displayName = currentFolder === 'sent' ? `To: ${msg.recipient_name}` : msg.sender_name;
-                    return `
-            <div class="message-item ${!msg.is_read && currentFolder === 'inbox' ? 'unread' : ''}" data-message-id="${msg.id}">
-                <img src="${msg.sender_avatar}" alt="Avatar" class="sender-avatar">
-                <div class="message-details">
-                    <h4>${displayName}</h4>
-                    <p>${msg.subject}</p>
-                </div>
-            </div>`;
-                }).join('');
-
-                document.querySelectorAll('.message-item').forEach(item => {
-                    item.addEventListener('click', () => handleMessageClick(item.dataset.messageId));
-                });
-            }
-
-            function renderMessageView(message) {
-                const isTrashed = message.status === 'trashed';
-                viewContainer.innerHTML = `
-            <div class="message-actions">
-                <button class="btn btn-secondary btn-sm" id="trash-btn">${isTrashed ? 'Restore' : 'Trash'}</button>
-            </div>
-            <div class="message-header">
-                <h2>${message.subject}</h2>
-                <p><strong>From:</strong> ${message.sender_name}<br>
-                <strong>To:</strong> ${message.recipient_name}<br>
-                <strong>Date:</strong> ${new Date(message.sent_at).toLocaleString()}</p>
-            </div>
-            <div class="message-body">${message.body.replace(/\n/g, '<br>')}</div>
-        `;
-                document.getElementById('trash-btn').addEventListener('click', () => toggleMessageTrashStatus(message.id, !isTrashed));
-            }
-
-            function loadMessages(folder = 'inbox', query = '') {
-                currentFolder = folder;
-                viewContainer.innerHTML = '<div class="message-view-placeholder"><h3>Select a message</h3></div>';
-
-                let url = `http://localhost:3000/api/messages/${userId}?folder=${folder}`;
-                if (query) url += `&q=${query}`;
-
-                fetch(url)
-                    .then(res => res.json())
-                    .then(data => {
-                        allMessages = data;
-                        renderMessageList(allMessages);
-                    })
-                    .catch(err => {
-                        listContainer.innerHTML = `<p style="padding: 1rem; text-align: center; color: red;">Error loading messages.</p>`;
-                        console.error(err);
-                    });
-            }
-
-            function handleMessageClick(messageId) {
-                const message = allMessages.find(m => m.id == messageId);
-                if (!message) return;
-
-                renderMessageView(message);
-
-                document.querySelectorAll('.message-item').forEach(el => el.classList.remove('active'));
-                document.querySelector(`.message-item[data-message-id='${messageId}']`).classList.add('active');
-
-                if (!message.is_read && message.recipient_id === userId) {
-                    markAsRead(messageId);
-                    document.querySelector(`.message-item[data-message-id='${messageId}']`).classList.remove('unread');
-                }
-            }
-
-            function markAsRead(messageId) {
-                fetch(`http://localhost:3000/api/messages/${messageId}/read`, { method: 'PUT' })
-                    .catch(console.error);
-            }
-
-            function toggleMessageTrashStatus(messageId, shouldBeActive) {
-                const newStatus = shouldBeActive ? 'active' : 'trashed';
-                fetch(`http://localhost:3000/api/messages/${messageId}/status`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ status: newStatus })
-                })
-                    .then(res => res.json())
-                    .then(() => {
-                        loadMessages(currentFolder, searchBar.value); // Refresh the current view
-                    })
-                    .catch(console.error);
-            }
-
-            document.querySelectorAll('.filter-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-                    btn.classList.add('active');
-                    loadMessages(btn.dataset.folder, searchBar.value);
-                });
-            });
-
-            searchBar.addEventListener('input', () => {
-                loadMessages(currentFolder, searchBar.value);
-            });
-
-            // Initial Load
-            loadMessages('inbox');
-        });
-    </script>
-</body>
-
-</html>
+<?php endif; ?>
+<?php dashboard_end();

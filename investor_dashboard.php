@@ -1,92 +1,46 @@
 <?php
-session_start();
-if (!isset($_SESSION['user_id']) || $_SESSION['user_type'] != 'investor') {
-    header("Location: login.html");
-    exit();
-}
-$user_id = $_SESSION['user_id'];
-$username = $_SESSION['username'];
+require 'includes/app.php';
+require_login('investor');
+
+$funded = query('SELECT p.id, p.title, p.status, SUM(i.amount) AS amount FROM investments i JOIN projects p ON p.id = i.project_id WHERE i.investor_id = ? GROUP BY p.id, p.title, p.status ORDER BY p.title', [user_id()]);
+$open = query("SELECT p.*, COALESCE(u.full_name, u.username) AS researcher_name FROM projects p JOIN users u ON u.id = p.researcher_id WHERE p.status = 'seeking_funding' ORDER BY p.created_at DESC, p.id DESC LIMIT 50");
+dashboard_start("Welcome, {$_SESSION['username']}!", 'Discover and fund the next wave of innovation.');
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Investor Dashboard</title>
-    <link rel="stylesheet" href="style.css">
-</head>
-<body>
-    <div class="dashboard-container">
-        <aside class="sidebar">
-            <h2 class="sidebar-logo">ResearchConnect</h2>
-            <nav class="sidebar-nav">
-                <a href="investor_dashboard.php" class="active"><i class="icon-dashboard"></i> Dashboard</a>
-                <a href="messages.php"><i class="icon-messages"></i> Messages</a>
-                <a href="profile.php"><i class="icon-profile"></i> Profile</a>
-                <a href="settings.php"><i class="icon-settings"></i> Settings</a>
-                <a href="api/logout.php"><i class="icon-logout"></i> Logout</a>
-            </nav>
-        </aside>
-        <main class="main-content">
-            <header class="dashboard-header">
-                <h1>Welcome, <?php echo htmlspecialchars($username); ?>!</h1>
-                <p>Discover and fund the next wave of innovation.</p>
-            </header>
-            
-            <section class="stat-cards">
-                <div class="stat-card">
-                    <h3>Total Invested</h3>
-                    <p class="stat-number">$150,000</p>
-                </div>
-                <div class="stat-card">
-                    <h3>Projects Funded</h3>
-                    <p class="stat-number">8</p>
-                </div>
-                 <div class="stat-card">
-                    <h3>Avg. ROI</h3>
-                    <p class="stat-number">12%</p> <!-- Dummy data -->
-                </div>
-            </section>
-            
-            <section class="data-table-section">
-                <h2>Investment Opportunities</h2>
-                <div class="data-table-container" id="projects-list">
-                    <!-- Projects will be dynamically loaded here -->
-                    <p>Loading projects...</p>
-                </div>
-            </section>
-        </main>
-    </div>
-    
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            fetch('http://localhost:3000/api/projects')
-                .then(response => response.json())
-                .then(data => {
-                    const container = document.getElementById('projects-list');
-                    if(data.length === 0) {
-                        container.innerHTML = '<p>No projects available right now.</p>';
-                        return;
-                    }
-                    let table = '<table class="data-table"><thead><tr><th>Project Title</th><th>Researcher</th><th>Category</th><th>Funding Goal</th><th>Action</th></tr></thead><tbody>';
-                    data.forEach(p => {
-                        table += `
-                            <tr>
-                                <td>${p.title}</td>
-                                <td>${p.researcher_name || 'N/A'}</td>
-                                <td><span class="badge ${p.category.toLowerCase()}">${p.category}</span></td>
-                                <td>$${Number(p.funding_goal).toLocaleString()}</td>
-                                <td><button class="btn btn-secondary btn-sm">View & Invest</button></td>
-                            </tr>
-                        `;
-                    });
-                    table += '</tbody></table>';
-                    container.innerHTML = table;
-                })
-                .catch(error => {
-                    console.error('Error fetching projects:', error);
-                    document.getElementById('projects-list').innerHTML = '<p>Could not load projects. Is the API server running?</p>';
-                });
-        });
-    </script>
-</body>
-</html>
+<section class="stat-cards">
+    <div class="stat-card"><h3>Total Pledged</h3><p class="stat-number"><?= money(array_sum(array_column($funded, 'amount'))) ?></p></div>
+    <div class="stat-card"><h3>Projects Funded</h3><p class="stat-number"><?= count($funded) ?></p></div>
+    <div class="stat-card"><h3>Open Opportunities</h3><p class="stat-number"><?= count($open) ?></p></div>
+</section>
+<section>
+    <h2>My Investments</h2>
+    <?php if (!$funded): ?><p>You have not funded a project yet.</p><?php endif; ?>
+    <ul class="plain-list">
+        <?php foreach ($funded as $project): ?>
+            <li><a href="project_details.php?id=<?= $project['id'] ?>"><?= h($project['title']) ?></a>: <?= money($project['amount']) ?> <span class="badge status-<?= $project['status'] ?>"><?= PROJECT_STATUSES[$project['status']] ?></span></li>
+        <?php endforeach; ?>
+    </ul>
+</section>
+<section>
+    <h2>Investment Opportunities</h2>
+    <?php if (!$open): ?>
+        <p>No projects available right now.</p>
+    <?php else: ?>
+        <div class="data-table-container">
+            <table class="data-table">
+                <thead><tr><th>Project Title</th><th>Researcher</th><th>Category</th><th>Pledged / Goal</th><th>Action</th></tr></thead>
+                <tbody>
+                    <?php foreach ($open as $project): ?>
+                        <tr>
+                            <td><?= h($project['title']) ?></td>
+                            <td><?= h($project['researcher_name']) ?></td>
+                            <td><span class="badge"><?= h($project['category'] ?: 'General') ?></span></td>
+                            <td><?= money($project['funds_raised']) ?> / <?= money($project['funding_goal']) ?></td>
+                            <td><a class="btn btn-secondary small-btn" href="project_details.php?id=<?= $project['id'] ?>">View &amp; Invest</a></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
+</section>
+<?php dashboard_end();

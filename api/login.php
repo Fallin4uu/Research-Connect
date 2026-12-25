@@ -1,43 +1,18 @@
 <?php
-session_start();
-include 'db.php';
+require '../includes/app.php';
 
-if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    $email = $_POST['email'];
-    $password = $_POST['password'];
-
-    $sql = "SELECT id, username, password, user_type FROM users WHERE email = ?";
-    $stmt = $conn->prepare($sql);
-    $stmt->bind_param("s", $email);
-    $stmt->execute();
-    $result = $stmt->get_result();
-
-    if ($result->num_rows == 1) {
-        $user = $result->fetch_assoc();
-        if (password_verify($password, $user['password'])) {
-            $_SESSION['user_id'] = $user['id'];
-            $_SESSION['username'] = $user['username'];
-            $_SESSION['user_type'] = $user['user_type'];
-
-            // Redirect based on user type
-            switch ($user['user_type']) {
-                case 'researcher':
-                    header("Location: ../researcher_dashboard.php");
-                    break;
-                case 'collaborator':
-                    header("Location: ../collaborator_dashboard.php");
-                    break;
-                case 'investor':
-                    header("Location: ../investor_dashboard.php");
-                    break;
-            }
-        } else {
-            header("Location: ../login.html?error=invalid");
-        }
-    } else {
-        header("Location: ../login.html?error=notfound");
-    }
-    $stmt->close();
-    $conn->close();
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    redirect('../login.html');
 }
-?>
+
+$user = query('SELECT id, username, password, user_type FROM users WHERE email = ?', [post('email')])[0] ?? null;
+// One message for both cases, so nobody can find out which emails are registered
+if (!$user || !is_string($_POST['password'] ?? null) || !password_verify($_POST['password'], $user['password'])) {
+    redirect('../login.html?status=invalid');
+}
+
+session_regenerate_id(true);
+$_SESSION['user_id'] = $user['id'];
+$_SESSION['username'] = $user['username'];
+$_SESSION['user_type'] = $user['user_type'];
+redirect("../{$user['user_type']}_dashboard.php");

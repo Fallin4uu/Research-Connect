@@ -66,7 +66,8 @@ CREATE TABLE `messages` (
   `body` text NOT NULL,
   `is_read` tinyint(1) NOT NULL DEFAULT 0,
   `sent_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `status` enum('active','trashed') NOT NULL DEFAULT 'active'
+  `status` enum('active','trashed') NOT NULL DEFAULT 'active' COMMENT 'for the recipient',
+  `sender_status` enum('active','trashed') NOT NULL DEFAULT 'active'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
@@ -128,8 +129,19 @@ CREATE TABLE `users` (
 -- Dumping data for table `users`
 --
 
-INSERT INTO `users` (`id`, `username`, `email`, `password`, `user_type`, `full_name`, `institution`, `bio`, `created_at`, `profile_picture_url`, `linkedin_url`, `areas_of_interest`, `headline`) VALUES
-(1, 'demo', 'demo@example.com', '$2y$10$Q8Z23UaggaSzoyIVdOk/GevHV4qT9nDj/U6zkIAbGo51pQvEBHpl2', 'researcher', 'Demo Researcher', 'Demo University', 'Sample profile', '2025-09-08 22:22:19', 'https://placehold.co/150x150/0A4D68/FFFFFF?text=User', '', 'asdasdas', 'PhD');
+-- Demo accounts for local use. All of them use the password: password123
+INSERT INTO `users` (`id`, `username`, `email`, `password`, `user_type`, `full_name`, `institution`, `bio`, `areas_of_interest`, `headline`) VALUES
+(1, 'alim', 'alim@demo.com', '$2y$10$Q8Z23UaggaSzoyIVdOk/GevHV4qT9nDj/U6zkIAbGo51pQvEBHpl2', 'researcher', 'Dr. Alim Khan', 'Demo Agricultural University', 'Uses machine learning to help small farms.', 'Agriculture, Machine Learning', 'Agricultural Scientist'),
+(2, 'fatima', 'fatima@demo.com', '$2y$10$Q8Z23UaggaSzoyIVdOk/GevHV4qT9nDj/U6zkIAbGo51pQvEBHpl2', 'researcher', 'Dr. Fatima Ahmed', 'Demo Institute of Technology', 'Works on affordable clean water.', 'Nanotechnology, Water', 'Materials Scientist'),
+(3, 'sanjay', 'sanjay@demo.com', '$2y$10$Q8Z23UaggaSzoyIVdOk/GevHV4qT9nDj/U6zkIAbGo51pQvEBHpl2', 'researcher', 'Prof. Sanjay Das', 'Demo University', 'Builds learning tools that also work on slow connections.', 'Education, Software', 'Professor of Education'),
+(4, 'collab', 'collaborator@demo.com', '$2y$10$Q8Z23UaggaSzoyIVdOk/GevHV4qT9nDj/U6zkIAbGo51pQvEBHpl2', 'collaborator', 'Demo Collaborator', NULL, NULL, 'Data Analysis', NULL),
+(5, 'investor', 'investor@demo.com', '$2y$10$Q8Z23UaggaSzoyIVdOk/GevHV4qT9nDj/U6zkIAbGo51pQvEBHpl2', 'investor', 'Demo Investor', NULL, NULL, NULL, NULL);
+
+-- The three projects featured on home.html
+INSERT INTO `projects` (`id`, `researcher_id`, `title`, `description`, `category`, `funding_goal`, `status`) VALUES
+(1, 1, 'AI for Sustainable Farming', 'Harnessing ML to boost crop yields and promote sustainability in South Asia.', 'Agriculture', 50000.00, 'seeking_funding'),
+(2, 2, 'Graphene-Based Water Purification', 'Revolutionary nanotech for affordable clean water solutions in emerging regions.', 'Environment', 80000.00, 'seeking_funding'),
+(3, 3, 'Next-Gen Ed-Tech Platform', 'Building resilient, inclusive remote learning platforms for all students.', 'Education', 30000.00, 'completed');
 
 --
 -- Indexes for dumped tables
@@ -259,6 +271,33 @@ ALTER TABLE `projects`
 ALTER TABLE `reviews`
   ADD CONSTRAINT `reviews_ibfk_1` FOREIGN KEY (`project_id`) REFERENCES `projects` (`id`) ON DELETE CASCADE,
   ADD CONSTRAINT `reviews_ibfk_2` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+ALTER TABLE `collaborations`
+  ADD UNIQUE KEY `one_request` (`project_id`, `collaborator_id`);
+
+ALTER TABLE `reviews`
+  ADD UNIQUE KEY `one_review` (`project_id`, `user_id`);
+
+CREATE TABLE IF NOT EXISTS `contact_messages` (
+  `id` int(11) NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  `name` varchar(150) NOT NULL,
+  `email` varchar(100) NOT NULL,
+  `message` text NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Reviews of people (the `reviews` table holds reviews of projects)
+CREATE TABLE IF NOT EXISTS `user_reviews` (
+  `id` int(11) NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  `reviewer_id` int(11) NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `rating` tinyint(4) NOT NULL CHECK (`rating` >= 1 and `rating` <= 5),
+  `comment` text NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  UNIQUE KEY `one_each` (`reviewer_id`, `user_id`),
+  FOREIGN KEY (`reviewer_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
