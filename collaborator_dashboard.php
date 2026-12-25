@@ -2,50 +2,19 @@
 require 'includes/app.php';
 require_login('collaborator');
 
-$requests = query('SELECT c.status, p.id, p.title FROM collaborations c JOIN projects p ON p.id = c.project_id WHERE c.collaborator_id = ? ORDER BY c.id DESC', [user_id()]);
-$count = array_count_values(array_column($requests, 'status')) + ['approved' => 0, 'pending' => 0];
-$open = query(
-    "SELECT p.*, COALESCE(u.full_name, u.username) AS researcher_name FROM projects p JOIN users u ON u.id = p.researcher_id
-     WHERE p.status <> 'completed' AND p.id NOT IN (SELECT project_id FROM collaborations WHERE collaborator_id = ?) ORDER BY p.created_at DESC, p.id DESC LIMIT 50",
-    [user_id()]
-);
-dashboard_start("Welcome, {$_SESSION['username']}!", 'Lend your expertise and help drive research forward.');
+$mine = query('SELECT p.*, c.status AS answer FROM collaborations c JOIN projects p ON p.id = c.project_id WHERE c.collaborator_id = ? ORDER BY c.id DESC', [user_id()]);
+$count = array_count_values(array_column($mine, 'answer')) + ['approved' => 0, 'pending' => 0];
+$skills = skills(value('SELECT areas_of_interest FROM users WHERE id = ?', [user_id()]));
+$asked = array_column($mine, 'id');
+$fits = array_values(array_filter(projects_for($skills, 12), fn($p) => !in_array($p['id'], $asked)));
+$saved = query('SELECT p.*, COALESCE(u.full_name, u.username) AS researcher_name FROM saved_projects s JOIN projects p ON p.id = s.project_id AND p.is_hidden = 0 JOIN users u ON u.id = p.researcher_id WHERE s.user_id = ? ORDER BY s.saved_at DESC', [user_id()]);
+page_start('Dashboard');
+page_head('Your teams', '', '<div class="row"><a class="btn light" href="projects.php">Find a project</a></div>');
 ?>
-<section class="stat-cards">
-    <div class="stat-card"><h3>Active Collaborations</h3><p class="stat-number"><?= $count['approved'] ?></p></div>
-    <div class="stat-card"><h3>Pending Requests</h3><p class="stat-number"><?= $count['pending'] ?></p></div>
-    <div class="stat-card"><h3>Open Projects</h3><p class="stat-number"><?= count($open) ?></p></div>
-</section>
-<section>
-    <h2>My Requests</h2>
-    <?php if (!$requests): ?><p>You have not asked to join a project yet.</p><?php endif; ?>
-    <ul class="plain-list">
-        <?php foreach ($requests as $request): ?>
-            <li><a href="project_details.php?id=<?= $request['id'] ?>"><?= h($request['title']) ?></a> <span class="badge"><?= $request['status'] ?></span></li>
-        <?php endforeach; ?>
-    </ul>
-</section>
-<section>
-    <h2>Projects Seeking Collaboration</h2>
-    <?php if (!$open): ?>
-        <p>No projects available right now.</p>
-    <?php else: ?>
-        <div class="data-table-container">
-            <table class="data-table">
-                <thead><tr><th>Project Title</th><th>Researcher</th><th>Category</th><th>Details</th><th>Action</th></tr></thead>
-                <tbody>
-                    <?php foreach ($open as $project): ?>
-                        <tr>
-                            <td><?= h($project['title']) ?></td>
-                            <td><?= h($project['researcher_name']) ?></td>
-                            <td><span class="badge"><?= h($project['category'] ?: 'General') ?></span></td>
-                            <td><?= h(shorten($project['description'], 50)) ?></td>
-                            <td><a class="btn btn-secondary small-btn" href="project_details.php?id=<?= $project['id'] ?>">Apply to Join</a></td>
-                        </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
-        </div>
-    <?php endif; ?>
-</section>
-<?php dashboard_end();
+<div class="band tight"><div class="in stack-l">
+<ul class="nums"><li><b><?= $count['approved'] ?></b><span><?= plural($count['approved'], 'team you are on', 'teams you are on') ?></span></li><li><b><?= $count['pending'] ?></b><span><?= plural($count['pending'], 'request waiting', 'requests waiting') ?></span></li><li><b><?= count($fits) ?></b><span><?= plural(count($fits), 'project needs your skills', 'projects need your skills') ?></span></li></ul>
+<section><h2 class="mid">Your requests</h2><?php if ($mine): ?><?= project_rows($mine, fn($p) => status_tag($p['answer'])) ?><?php else: ?><div class="empty"><h3>No requests yet</h3><p>Open a project and tell the researcher how you can help.</p><a class="btn act" href="projects.php">See projects</a></div><?php endif; ?></section>
+<section><div class="between"><h2 class="mid">They need what you can do</h2><a class="btn line sm" href="settings.php">Edit your skills</a></div><?php if ($fits): ?><div class="works"><?= implode('', array_map('project_card', array_slice($fits, 0, 6))) ?></div><?php else: ?><p class="mute"><?= $skills ? 'Nothing new for ' . h(implode(', ', $skills)) . ' right now.' : 'Add your skills in the settings and matching projects appear here.' ?></p><?php endif; ?></section>
+<?php if ($saved): ?><section><h2 class="mid">Saved</h2><div class="works"><?= implode('', array_map('project_card', $saved)) ?></div></section><?php endif; ?>
+</div></div>
+<?php page_end();

@@ -1,12 +1,13 @@
 <?php
-// Saves the contact form in the contact_messages table
+// Saves the contact form. Admins read the messages in the admin area.
 require '../includes/app.php';
-
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    redirect('../contactus.html');
+$back = '../contactus.php';
+if (!form_sent($back)) {
+    redirect($back);
 }
 if (post('name') === '' || !filter_var(post('email'), FILTER_VALIDATE_EMAIL) || strlen(post('email')) > 100 || post('message') === '') {
-    redirect('../contactus.html?status=missing');
+    fail($back, 'Please enter your name, a valid email address and a message.');
 }
 query('INSERT INTO contact_messages (name, email, message) VALUES (?, ?, ?)', [mb_substr(post('name'), 0, 150), post('email'), mb_substr(post('message'), 0, 5000)]);
-redirect('../contactus.html?status=sent');
+flash('Thank you. We read every message.');
+redirect($back);
