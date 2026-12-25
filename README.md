@@ -29,25 +29,8 @@ This project is built with a combination of robust and widely-used technologies 
 | Frontend                               | Backend                                     | Database                        |
 | -------------------------------------- | ------------------------------------------- | ------------------------------- |
 | ![HTML5](https://img.shields.io/badge/html5-%23E34F26.svg?style=for-the-badge&logo=html5&logoColor=white) | ![PHP](https://img.shields.io/badge/php-%23777BB4.svg?style=for-the-badge&logo=php&logoColor=white) | ![MySQL](https://img.shields.io/badge/mysql-%2300f.svg?style=for-the-badge&logo=mysql&logoColor=white) |
-| ![CSS3](https://img.shields.io/badge/css3-%231572B6.svg?style=for-the-badge&logo=css3&logoColor=white) | ![NodeJS](https://img.shields.io/badge/node.js-6DA55F?style=for-the-badge&logo=node.js&logoColor=white) | |
-| ![JavaScript](https://img.shields.io/badge/javascript-%23323330.svg?style=for-the-badge&logo=javascript&logoColor=%23F7DF1E) | ![Express.js](https://img.shields.io/badge/express.js-%23404d59.svg?style=for-the-badge&logo=express&logoColor=%2361DAFB) | |
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+| ![CSS3](https://img.shields.io/badge/css3-%231572B6.svg?style=for-the-badge&logo=css3&logoColor=white) | | |
+| ![JavaScript](https://img.shields.io/badge/javascript-%23323330.svg?style=for-the-badge&logo=javascript&logoColor=%23F7DF1E) | | |
 
 ⚙️ Getting Started
 To get a local copy up and running, follow these simple steps.
@@ -55,18 +38,14 @@ To get a local copy up and running, follow these simple steps.
 Prerequisites
 You will need the following software installed on your machine:
 
-XAMPP (or any other Apache/MySQL/PHP server stack)
+XAMPP (or any other Apache/MySQL/PHP server stack) with PHP 8.2 or newer
 
 Download XAMPP
-
-Node.js (which includes npm)
-
-Download Node.js
 
 Installation
 Clone the Repository
 
-git clone [https://github.com/your-username/research-connect.git](https://github.com/your-username/research-connect.git)
+git clone https://github.com/Fallin4uu/Research-Connect.git
 
 Frontend Setup
 
@@ -78,33 +57,25 @@ Start the Apache and MySQL services from the XAMPP Control Panel.
 
 Open your web browser and navigate to http://localhost/phpmyadmin.
 
-Create a new database named research_connect.
+Go to the "Import" tab and import research_connect.sql. It creates the research_connect database, its tables and the demo accounts.
 
-Select the new database and go to the "Import" tab.
-
-Import the database_setup.sql and database_updates.sql files to create all the necessary tables.
-
-Backend API Server Setup
-
-Open your terminal or command prompt.
-
-Navigate to the project's root directory:
-
-cd C:\xampp\htdocs\research-connect
-
-Install the required NPM packages:
-
-npm install
-
-Start the Node.js API server:
-
-node server.js
-
-You should see the message: Node.js API server running on http://localhost:3000. Keep this terminal window open.
+(Already have an older research_connect database? Import upgrade.sql instead.)
 
 Access the Application
 
 You can now access the web application by navigating to http://localhost/research-connect/home.html in your web browser.
+
+Demo accounts (the password of each one is password123):
+
+- alim@demo.com (researcher)
+- collaborator@demo.com (collaborator)
+- investor@demo.com (investor)
+
+They are for local use. Delete them before putting the site online.
+
+Pledges only record an amount. The website does not take payments. Messages from the contact form are in the contact_messages table.
+
+To use another database server, set the environment variables DB_HOST, DB_USER, DB_PASSWORD and DB_NAME.
 
 🤝 Contributing
 Contributions are what make the open-source community such an amazing place to learn, inspire, and create. Any contributions you make are greatly appreciated.
@@ -122,4 +93,4 @@ Push to the Branch (git push origin feature/AmazingFeature)
 Open a Pull Request
 
 📄 License
-Distributed under the MIT License. See LICENSE.txt for more information.
+Distributed under the MIT License. See LICENSE for more information.

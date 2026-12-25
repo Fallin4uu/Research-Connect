@@ -1,53 +1,44 @@
 <?php
-include 'db.php';
+require '../includes/app.php';
 
-if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    // Basic validation
-    if (empty($_POST['full_name']) || empty($_POST['email']) || empty($_POST['password']) || empty($_POST['user_type'])) {
-        header("Location: ../registration.html?status=error&message=All fields are required.");
-        exit();
-    }
-
-    if ($_POST['password'] !== $_POST['password_confirm']) {
-        header("Location: ../registration.html?status=error&message=Passwords do not match.");
-        exit();
-    }
-
-    $full_name = $_POST['full_name'];
-    $email = $_POST['email'];
-    $institution = $_POST['institution'] ?? null; // Optional field
-    $password = password_hash($_POST['password'], PASSWORD_BCRYPT);
-    $user_type = $_POST['user_type'];
-
-    // Check if email already exists
-    $checkSql = "SELECT id FROM users WHERE email = ?";
-    $checkStmt = $conn->prepare($checkSql);
-    $checkStmt->bind_param("s", $email);
-    $checkStmt->execute();
-    $result = $checkStmt->get_result();
-
-    if ($result->num_rows > 0) {
-        header("Location: ../registration.html?status=error&message=Email already exists.");
-        exit();
-    }
-    $checkStmt->close();
-
-
-    $sql = "INSERT INTO users (full_name, email, institution, password, user_type, username) VALUES (?, ?, ?, ?, ?, ?)";
-
-    // Generate a simple username from email for now
-    $username = explode('@', $email)[0];
-
-    $stmt = $conn->prepare($sql);
-    $stmt->bind_param("ssssss", $full_name, $email, $institution, $password, $user_type, $username);
-
-    if ($stmt->execute()) {
-        header("Location: ../login.html?status=success&message=Registration successful! Please login.");
-    } else {
-        header("Location: ../registration.html?status=error&message=Database error. Please try again.");
-    }
-
-    $stmt->close();
-    $conn->close();
+function stop(string $status): never
+{
+    redirect("../registration.html?status=$status");
 }
-?>
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    redirect('../registration.html');
+}
+
+$full_name = post('full_name');
+$email = post('email');
+$password = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
+
+if ($full_name === '' || mb_strlen($full_name) > 150 || mb_strlen(post('institution')) > 200 || !in_array(post('user_type'), ['researcher', 'collaborator', 'investor'], true)) {
+    stop('missing');
+}
+if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 100) {
+    stop('email');
+}
+if (strlen($password) < 8) {
+    stop('short');
+}
+if ($password !== ($_POST['password_confirm'] ?? '')) {
+    stop('mismatch');
+}
+if (query('SELECT id FROM users WHERE email = ?', [$email])) {
+    stop('exists');
+}
+
+// The username is the first part of the email. Two people can share that, so add a number when it is taken.
+$base = substr(explode('@', $email)[0], 0, 90);
+$username = $base;
+for ($i = 2; query('SELECT id FROM users WHERE username = ?', [$username]); $i++) {
+    $username = $base . $i;
+}
+
+query(
+    'INSERT INTO users (full_name, email, institution, password, user_type, username) VALUES (?, ?, ?, ?, ?, ?)',
+    [$full_name, $email, post('institution') ?: null, password_hash($password, PASSWORD_DEFAULT), post('user_type'), $username]
+);
+redirect('../login.html?status=registered');

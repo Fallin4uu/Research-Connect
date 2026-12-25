@@ -208,3 +208,19 @@ a:hover {
         opacity: 1;
     }
 }
+
+.notice {
+    padding: 0.8rem 1rem;
+    margin-bottom: 1.5rem;
+    border-radius: 8px;
+}
+
+.notice-success {
+    background: #e3f6e8;
+    color: #14532d;
+}
+
+.notice-error {
+    background: #fde8e8;
+    color: #842029;
+}
