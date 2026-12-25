@@ -2,40 +2,16 @@
 require 'includes/app.php';
 require_login('researcher');
 
-$projects = query(
-    "SELECT p.*, (SELECT COUNT(*) FROM collaborations WHERE project_id = p.id AND status = 'pending') AS pending
-     FROM projects p WHERE p.researcher_id = ? ORDER BY p.created_at DESC, p.id DESC",
-    [user_id()]
-);
-$collaborators = query("SELECT COUNT(DISTINCT c.collaborator_id) AS n FROM collaborations c JOIN projects p ON p.id = c.project_id WHERE p.researcher_id = ? AND c.status = 'approved'", [user_id()])[0]['n'];
-dashboard_start("Welcome, {$_SESSION['username']}!", 'Manage your research projects and funding proposals here.');
+$projects = query('SELECT * FROM projects WHERE researcher_id = ? ORDER BY created_at DESC, id DESC', [user_id()]);
+$waiting = query("SELECT c.*, p.title, u.username, u.full_name, u.user_type, u.profile_picture_url FROM collaborations c JOIN projects p ON p.id = c.project_id JOIN users u ON u.id = c.collaborator_id WHERE p.researcher_id = ? AND c.status = 'pending' ORDER BY c.id", [user_id()]);
+$team = value("SELECT COUNT(DISTINCT c.collaborator_id) FROM collaborations c JOIN projects p ON p.id = c.project_id WHERE p.researcher_id = ? AND c.status = 'approved'", [user_id()]);
+page_start('Dashboard');
+page_head('Your projects', '', '<div class="row"><a class="btn light" href="manage_project.php">' . icon('plus') . 'New project</a></div>');
 ?>
-<section class="stat-cards">
-    <div class="stat-card"><h3>Total Projects</h3><p class="stat-number"><?= count($projects) ?></p></div>
-    <div class="stat-card"><h3>Total Funding Pledged</h3><p class="stat-number"><?= money(array_sum(array_column($projects, 'funds_raised'))) ?></p></div>
-    <div class="stat-card"><h3>Collaborators</h3><p class="stat-number"><?= $collaborators ?></p></div>
-</section>
-<section>
-    <div class="table-header"><h2>My Projects</h2><a class="btn btn-primary" href="manage_project.php">Add New Project</a></div>
-    <?php if (!$projects): ?>
-        <p>You have not created any projects yet.</p>
-    <?php else: ?>
-        <div class="data-table-container">
-            <table class="data-table">
-                <thead><tr><th>Title</th><th>Status</th><th>Funding Progress</th><th>Requests</th><th>Actions</th></tr></thead>
-                <tbody>
-                    <?php foreach ($projects as $project): ?>
-                        <tr>
-                            <td><a href="project_details.php?id=<?= $project['id'] ?>"><?= h($project['title']) ?></a></td>
-                            <td><span class="badge status-<?= $project['status'] ?>"><?= PROJECT_STATUSES[$project['status']] ?></span></td>
-                            <td><?= money($project['funds_raised']) ?> / <?= money($project['funding_goal']) ?> (<?= $project['funding_goal'] > 0 ? round($project['funds_raised'] / $project['funding_goal'] * 100) : 0 ?>%)</td>
-                            <td><?= $project['pending'] ? "{$project['pending']} waiting" : 'None' ?></td>
-                            <td><a class="btn btn-secondary small-btn" href="manage_project.php?id=<?= $project['id'] ?>">Manage</a></td>
-                        </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
-        </div>
-    <?php endif; ?>
-</section>
-<?php dashboard_end();
+<div class="band tight"><div class="in stack-l">
+<ul class="nums"><li><b><?= count($projects) ?></b><span><?= plural(count($projects), 'project', 'projects') ?></span></li><li><b><?= money(array_sum(array_column($projects, 'funds_raised'))) ?></b><span>pledged to you</span></li><li><b><?= $team ?></b><span><?= plural((int) $team, 'person on your teams', 'people on your teams') ?></span></li></ul>
+<?php if ($waiting): ?><section><h2 class="mid">Waiting for your answer</h2><ul class="items"><?php foreach ($waiting as $r): ?><li><div class="with"><?= face($r) ?><div><h3><a href="profile.php?id=<?= $r['collaborator_id'] ?>"><?= h($r['full_name'] ?: $r['username']) ?></a></h3><p class="mute">for <?= h($r['title']) ?></p><p class="quote"><?= nl2br(h($r['contribution_details'])) ?></p></div></div><form class="row" action="manage_project.php?id=<?= $r['project_id'] ?>" method="post"><?= csrf_field() ?><input type="hidden" name="request_id" value="<?= $r['id'] ?>"><button class="btn act sm" name="action" value="approved">Accept</button><button class="btn line sm" name="action" value="rejected">Decline</button></form></li><?php endforeach; ?></ul></section><?php endif; ?>
+<section><?php if ($projects): ?><h2 class="mid">All projects</h2><?= project_rows($projects, fn($p) => status_tag($p['status']) . '<a class="btn line sm" href="manage_project.php?id=' . $p['id'] . '">Manage</a>') ?>
+<?php else: ?><div class="empty"><h3>Post your first project</h3><p>Say what you want to find out, what you need and who should join. It is public as soon as you save it.</p><a class="btn act" href="manage_project.php">New project</a></div><?php endif; ?></section>
+</div></div>
+<?php page_end();

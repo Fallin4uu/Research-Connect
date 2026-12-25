@@ -1,96 +1,76 @@
-ResearchConnect: A Collaborative Platform for Innovation
-ResearchConnect is a full-stack web application designed to bridge the gap between academic research and real-world impact. It provides a dynamic ecosystem where researchers can showcase their projects, collaborators can lend their expertise, and investors can discover and fund the next wave of innovation.
+# ResearchConnect
 
-🚀 About The Project
-In the world of research, many brilliant ideas struggle to gain visibility and secure the necessary funding or collaborative support to thrive. ResearchConnect tackles this challenge by creating a centralized, user-friendly platform that connects the key players in the innovation lifecycle. Whether you're a professor seeking funding for groundbreaking work, a student looking to join a project, or an investor searching for impactful ventures, this platform provides the tools to connect and collaborate effectively.
+A website where researchers find the people and the money their projects are missing. Researchers post projects, collaborators join teams, and investors pledge funding.
 
-Key Features
-Role-Based User System: Separate registration, login, and dashboard experiences for three distinct user types:
+Built with plain PHP, MariaDB, CSS and JavaScript. No framework and nothing to compile.
 
-Researchers: Post projects, manage funding goals, and review collaboration requests.
+## What it does
 
-Collaborators: Discover projects and apply to join research teams.
+**Everybody**
+- Explores a live map of projects and the people working on them. Pick a skill, and lines lead to the projects that need it.
+- Searches projects by word, field, stage and university. Results change while you type.
+- Follows the updates, teams and reviews of every project.
 
-Investors: Browse investment opportunities and track project progress.
+**Researchers**
+- Post projects with a goal, a last day for pledges and the skills they need.
+- Accept or decline people who want to join, post updates, and see every pledge.
 
-Advanced Project Discovery: A powerful, filterable interface to search for projects by keyword, category, funding status, and institution.
+**Collaborators**
+- Ask to join a project, take a request back, or leave a team.
+- See projects that need exactly the skills in their profile.
 
-Formal Collaboration Workflow: A structured system for collaborators to send formal requests and for researchers to approve or deny them.
+**Investors**
+- Pledge an amount and see at once what it changes. Withdraw a pledge while the project is still open.
+- Read the news of the projects they support.
 
-Comprehensive Review System: Users can leave ratings and comments on completed projects and for the researchers and collaborators they've worked with.
+**Members**
+- Write to each other, with inbox, sent, trash and search.
+- Have a profile with photo and skills, save projects for later, and review finished projects and teammates.
 
-Internal Messaging System: A full-featured private messaging system with Inbox, Sent, and Trash folders, unread indicators, and search functionality.
+**Admins**
+- Hide projects, suspend accounts, make one-time password links and read contact messages.
 
-Dynamic User Profiles: Publicly viewable user profiles showcasing expertise, institution, and contributions.
+**Security**
+- Passwords are hashed, every form carries a token, and every query is a prepared statement.
+- After eight wrong passwords an account's login pauses for 15 minutes.
+- Uploaded photos are checked by their content and get a new name.
 
-🛠️ Technology Stack
-This project is built with a combination of robust and widely-used technologies to ensure a scalable and maintainable application.
+## Run it on your computer
 
-| Frontend                               | Backend                                     | Database                        |
-| -------------------------------------- | ------------------------------------------- | ------------------------------- |
-| ![HTML5](https://img.shields.io/badge/html5-%23E34F26.svg?style=for-the-badge&logo=html5&logoColor=white) | ![PHP](https://img.shields.io/badge/php-%23777BB4.svg?style=for-the-badge&logo=php&logoColor=white) | ![MySQL](https://img.shields.io/badge/mysql-%2300f.svg?style=for-the-badge&logo=mysql&logoColor=white) |
-| ![CSS3](https://img.shields.io/badge/css3-%231572B6.svg?style=for-the-badge&logo=css3&logoColor=white) | | |
-| ![JavaScript](https://img.shields.io/badge/javascript-%23323330.svg?style=for-the-badge&logo=javascript&logoColor=%23F7DF1E) | | |
+1. Install [XAMPP](https://www.apachefriends.org/) with PHP 8.2 or newer, and start Apache and MySQL.
+2. Put this folder in `htdocs`, for example `C:/xampp/htdocs/research-connect`.
+3. Open http://localhost/phpmyadmin, choose **Import**, and import `research_connect.sql`.
+   If you already have an older `research_connect` database, import `upgrade.sql` instead. It keeps your data.
+4. Open http://localhost/research-connect
 
-⚙️ Getting Started
-To get a local copy up and running, follow these simple steps.
+The connection settings are at the top of `includes/app.php` and already match a new XAMPP installation. To use another database server, set the environment variables `DB_HOST`, `DB_USER`, `DB_PASSWORD` and `DB_NAME`.
 
-Prerequisites
-You will need the following software installed on your machine:
+## Demo accounts
 
-XAMPP (or any other Apache/MySQL/PHP server stack) with PHP 8.2 or newer
+All of them use the password `password123` and the page `login.php`.
 
-Download XAMPP
+| Role | Email |
+| --- | --- |
+| Researcher | alim@demo.com |
+| Collaborator | collaborator@demo.com |
+| Investor | investor@demo.com |
+| Admin | admin@demo.com |
 
-Installation
-Clone the Repository
+Every person, project, pledge and review in the database is a sample. Delete these accounts before you put the site online.
 
-git clone https://github.com/Fallin4uu/Research-Connect.git
+## Where things are
 
-Frontend Setup
+| Folder or file | What is in it |
+| --- | --- |
+| `includes/app.php` | Database, search, login checks and other shared code |
+| `includes/layout.php` | The top bar, footer, project cards and other shared pieces |
+| `style.css`, `site.js` | All styling and interaction, including the map |
+| `api/` | The scripts that forms and buttons are sent to |
+| `admin.php` | The admin area |
 
-Move the entire project folder into your XAMPP's htdocs directory. (e.g., C:\xampp\htdocs\research-connect)
+## Not included
 
-Database Setup
+- The site takes no money. A pledge is a promise, and the two sides arrange the payment.
+- It sends no email. News arrives in the messages on the site.
 
-Start the Apache and MySQL services from the XAMPP Control Panel.
-
-Open your web browser and navigate to http://localhost/phpmyadmin.
-
-Go to the "Import" tab and import research_connect.sql. It creates the research_connect database, its tables and the demo accounts.
-
-(Already have an older research_connect database? Import upgrade.sql instead.)
-
-Access the Application
-
-You can now access the web application by navigating to http://localhost/research-connect/home.html in your web browser.
-
-Demo accounts (the password of each one is password123):
-
-- alim@demo.com (researcher)
-- collaborator@demo.com (collaborator)
-- investor@demo.com (investor)
-
-They are for local use. Delete them before putting the site online.
-
-Pledges only record an amount. The website does not take payments. Messages from the contact form are in the contact_messages table.
-
-To use another database server, set the environment variables DB_HOST, DB_USER, DB_PASSWORD and DB_NAME.
-
-🤝 Contributing
-Contributions are what make the open-source community such an amazing place to learn, inspire, and create. Any contributions you make are greatly appreciated.
-
-If you have a suggestion that would make this better, please fork the repo and create a pull request. You can also simply open an issue with the tag "enhancement".
-
-Fork the Project
-
-Create your Feature Branch (git checkout -b feature/AmazingFeature)
-
-Commit your Changes (git commit -m 'Add some AmazingFeature')
-
-Push to the Branch (git push origin feature/AmazingFeature)
-
-Open a Pull Request
-
-📄 License
-Distributed under the MIT License. See LICENSE for more information.
+Designed and built by [Ashfaq Rahman Khan Araf](https://ashfaqaraf.github.io).

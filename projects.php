@@ -1,75 +1,28 @@
 <?php
 require 'includes/app.php';
 
-// Every filter is optional
-$where = ['1 = 1'];
-$params = [];
-if (get('q') !== '') {
-    $where[] = '(p.title LIKE ? OR p.description LIKE ?)';
-    array_push($params, '%' . get('q') . '%', '%' . get('q') . '%');
-}
-if (get('institution') !== '') {
-    $where[] = 'u.institution LIKE ?';
-    $params[] = '%' . get('institution') . '%';
-}
-foreach (['category', 'status'] as $field) {
-    if (get($field) !== '') {
-        $where[] = "p.$field = ?";
-        $params[] = get($field);
-    }
-}
-$projects = query(
-    'SELECT p.*, COALESCE(u.full_name, u.username) AS researcher_name FROM projects p JOIN users u ON u.id = p.researcher_id
-     WHERE ' . implode(' AND ', $where) . ' ORDER BY p.created_at DESC, p.id DESC LIMIT 100',
-    $params
-);
-public_start('Discover Projects');
+$size = 12;
+$page = max(1, min(500, (int) get('page')));
+[$projects, $total] = find_projects($_GET, $size, ($page - 1) * $size);
+$pages = (int) ceil($total / $size);
+$kept = array_filter(['q' => get('q'), 'category' => get('category'), 'status' => get('status'), 'institution' => get('institution'), 'sort' => get('sort')], 'strlen');
+page_start('Projects');
+page_head('Projects');
 ?>
-<main class="section">
-    <div class="container">
-        <h1 class="section-title">Discover Research Projects</h1>
-        <div class="discover-layout">
-            <form class="filter-sidebar" method="get">
-                <h4>Filters</h4>
-                <div class="input-group">
-                    <label for="q">Keyword</label>
-                    <input type="text" id="q" name="q" placeholder="e.g., AI, Nanotech..." value="<?= h(get('q')) ?>">
-                </div>
-                <div class="input-group">
-                    <label for="category">Category</label>
-                    <select id="category" name="category"><?= options(['' => 'All'] + array_combine(CATEGORIES, CATEGORIES), get('category')) ?></select>
-                </div>
-                <div class="input-group">
-                    <label for="status">Funding Status</label>
-                    <select id="status" name="status"><?= options(['' => 'All'] + PROJECT_STATUSES, get('status')) ?></select>
-                </div>
-                <div class="input-group">
-                    <label for="institution">Institution</label>
-                    <input type="text" id="institution" name="institution" value="<?= h(get('institution')) ?>">
-                </div>
-                <button class="btn btn-primary full-width">Apply Filters</button>
-            </form>
-            <div>
-                <?php if (!$projects): ?>
-                    <p>No projects found matching your criteria.</p>
-                <?php endif; ?>
-                <div class="project-grid">
-                    <?php foreach ($projects as $project): ?>
-                        <article class="project-card">
-                            <div class="project-card-content">
-                                <span class="badge"><?= h($project['category'] ?: 'General') ?></span>
-                                <h3><?= h($project['title']) ?></h3>
-                                <p><?= h(shorten($project['description'])) ?></p>
-                                <small>Researcher: <?= h($project['researcher_name']) ?></small>
-                            </div>
-                            <div class="project-card-footer">
-                                <a href="project_details.php?id=<?= $project['id'] ?>" class="btn btn-secondary small-btn">View Details</a>
-                            </div>
-                        </article>
-                    <?php endforeach; ?>
-                </div>
-            </div>
-        </div>
-    </div>
-</main>
-<?php public_end();
+<div class="band tight"><div class="in">
+<form class="find" id="find" role="search">
+<label class="f grow">Search <input type="search" name="q" value="<?= h(get('q')) ?>" placeholder="Rice, sensors, a name"></label>
+<label class="f">Stage <select name="status"><?= options(['' => 'Any stage'] + PROJECT_STATUSES, get('status')) ?></select></label>
+<label class="f">Order <select name="sort"><?= options(SORTS, get('sort') ?: 'new') ?></select></label>
+<label class="f">University or company <input name="institution" value="<?= h(get('institution')) ?>"></label>
+<div class="pills fields"><label><input type="radio" name="category" value=""<?= isset(CATEGORIES[get('category')]) ? '' : ' checked' ?>>All fields</label><?php foreach (CATEGORIES as $name => $colour): ?><label style="--c:<?= $colour ?>"><input type="radio" name="category" value="<?= $name ?>"<?= get('category') === $name ? ' checked' : '' ?>><i></i><?= $name ?></label><?php endforeach; ?></div>
+<noscript><button class="btn">Search</button></noscript>
+</form>
+<div id="results" aria-live="polite">
+<p class="found"><b><?= $total ?></b> <?= plural($total, 'project', 'projects') ?></p>
+<?php if ($projects): ?><div class="works"><?= implode('', array_map('project_card', $projects)) ?></div>
+<?php else: ?><div class="empty"><h3>No project matches</h3><p>Try another word, or look at every field.</p><a class="btn" href="projects.php">Show all projects</a></div><?php endif; ?>
+<?php if ($pages > 1): ?><nav class="pages" aria-label="Pages"><?php for ($n = 1; $n <= $pages; $n++): ?><a href="projects.php?<?= h(http_build_query($kept + ['page' => $n])) ?>"<?= $n === $page ? ' aria-current="page"' : '' ?>><?= $n ?></a><?php endfor; ?></nav><?php endif; ?>
+</div>
+</div></div>
+<?php page_end();

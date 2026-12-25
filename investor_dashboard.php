@@ -2,45 +2,16 @@
 require 'includes/app.php';
 require_login('investor');
 
-$funded = query('SELECT p.id, p.title, p.status, SUM(i.amount) AS amount FROM investments i JOIN projects p ON p.id = i.project_id WHERE i.investor_id = ? GROUP BY p.id, p.title, p.status ORDER BY p.title', [user_id()]);
-$open = query("SELECT p.*, COALESCE(u.full_name, u.username) AS researcher_name FROM projects p JOIN users u ON u.id = p.researcher_id WHERE p.status = 'seeking_funding' ORDER BY p.created_at DESC, p.id DESC LIMIT 50");
-dashboard_start("Welcome, {$_SESSION['username']}!", 'Discover and fund the next wave of innovation.');
+$funded = query('SELECT p.*, x.mine FROM (SELECT project_id, SUM(amount) AS mine, MAX(id) AS latest FROM investments WHERE investor_id = ? GROUP BY project_id) x JOIN projects p ON p.id = x.project_id ORDER BY x.latest DESC', [user_id()]);
+$news = query('SELECT DISTINCT n.id, n.body, n.created_at, p.id AS project_id, p.title, p.category FROM project_updates n JOIN projects p ON p.id = n.project_id JOIN investments i ON i.project_id = p.id AND i.investor_id = ? ORDER BY n.created_at DESC LIMIT 4', [user_id()]);
+$saved = query('SELECT p.*, COALESCE(u.full_name, u.username) AS researcher_name FROM saved_projects s JOIN projects p ON p.id = s.project_id AND p.is_hidden = 0 JOIN users u ON u.id = p.researcher_id WHERE s.user_id = ? ORDER BY s.saved_at DESC', [user_id()]);
+page_start('Dashboard');
+page_head('Your pledges', '', '<div class="row"><a class="btn light" href="projects.php?status=seeking_funding&amp;sort=soon">Find a project</a></div>');
 ?>
-<section class="stat-cards">
-    <div class="stat-card"><h3>Total Pledged</h3><p class="stat-number"><?= money(array_sum(array_column($funded, 'amount'))) ?></p></div>
-    <div class="stat-card"><h3>Projects Funded</h3><p class="stat-number"><?= count($funded) ?></p></div>
-    <div class="stat-card"><h3>Open Opportunities</h3><p class="stat-number"><?= count($open) ?></p></div>
-</section>
-<section>
-    <h2>My Investments</h2>
-    <?php if (!$funded): ?><p>You have not funded a project yet.</p><?php endif; ?>
-    <ul class="plain-list">
-        <?php foreach ($funded as $project): ?>
-            <li><a href="project_details.php?id=<?= $project['id'] ?>"><?= h($project['title']) ?></a>: <?= money($project['amount']) ?> <span class="badge status-<?= $project['status'] ?>"><?= PROJECT_STATUSES[$project['status']] ?></span></li>
-        <?php endforeach; ?>
-    </ul>
-</section>
-<section>
-    <h2>Investment Opportunities</h2>
-    <?php if (!$open): ?>
-        <p>No projects available right now.</p>
-    <?php else: ?>
-        <div class="data-table-container">
-            <table class="data-table">
-                <thead><tr><th>Project Title</th><th>Researcher</th><th>Category</th><th>Pledged / Goal</th><th>Action</th></tr></thead>
-                <tbody>
-                    <?php foreach ($open as $project): ?>
-                        <tr>
-                            <td><?= h($project['title']) ?></td>
-                            <td><?= h($project['researcher_name']) ?></td>
-                            <td><span class="badge"><?= h($project['category'] ?: 'General') ?></span></td>
-                            <td><?= money($project['funds_raised']) ?> / <?= money($project['funding_goal']) ?></td>
-                            <td><a class="btn btn-secondary small-btn" href="project_details.php?id=<?= $project['id'] ?>">View &amp; Invest</a></td>
-                        </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
-        </div>
-    <?php endif; ?>
-</section>
-<?php dashboard_end();
+<div class="band tight"><div class="in stack-l">
+<ul class="nums"><li><b><?= money(array_sum(array_column($funded, 'mine'))) ?></b><span>pledged by you</span></li><li><b><?= count($funded) ?></b><span><?= plural(count($funded), 'project you support', 'projects you support') ?></span></li><li><b><?= count(array_filter($funded, fn($p) => $p['status'] === 'completed')) ?></b><span>of them finished</span></li></ul>
+<section><h2 class="mid">Projects you support</h2><?php if ($funded): ?><?= project_rows($funded, fn($p) => status_tag($p['status']) . '<span class="tag">You: ' . money($p['mine']) . '</span>') ?><?php else: ?><div class="empty"><h3>No pledges yet</h3><p>A pledge says you want to help pay for a project. No money is taken here.</p><a class="btn act" href="projects.php?status=seeking_funding">See open projects</a></div><?php endif; ?></section>
+<?php if ($news): ?><section><h2 class="mid">What they are doing with it</h2><div class="news"><?php foreach ($news as $n): ?><a href="project_details.php?id=<?= $n['project_id'] ?>#updates" style="--c:<?= colour($n) ?>"><p><?= h(shorten($n['body'], 160)) ?></p><small><b><?= h($n['title']) ?></b>, <?= date('j F', strtotime($n['created_at'])) ?></small></a><?php endforeach; ?></div></section><?php endif; ?>
+<?php if ($saved): ?><section><h2 class="mid">Saved</h2><div class="works"><?= implode('', array_map('project_card', $saved)) ?></div></section><?php endif; ?>
+</div></div>
+<?php page_end();
